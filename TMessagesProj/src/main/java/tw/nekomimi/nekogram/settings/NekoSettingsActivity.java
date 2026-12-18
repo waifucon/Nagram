@@ -6,7 +6,13 @@ import static tw.nekomimi.nekogram.utils.UpdateUtil.channelUsernameTips;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -17,12 +23,14 @@ import com.google.gson.JsonPrimitive;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Cells.HeaderCell;
@@ -58,11 +66,14 @@ import xyz.nextalone.nagram.network.NetworkLogActivity;
 
 public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
+    private static final int TYPE_NAGRAM_INTRO = 100;
+
     private static final Set<String> EXCLUDED_NKMR_CONFIG_KEYS = new HashSet<>(Arrays.asList(
             "ExtendedFeatureUnlockedToken",
             "ShowHiddenFeature"
     ));
 
+    private int introRow;
     private int categoriesRow;
     private int generalRow;
     private int homeLayoutRow;
@@ -175,6 +186,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     protected void updateRows() {
         super.updateRows();
 
+        introRow = addRow();
         categoriesRow = addRow("categories");
         generalRow = addRow("general");
         homeLayoutRow = addRow("home_layout");
@@ -205,10 +217,51 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         settings2Row = addRow();
     }
 
+    private class NagramIntroCell extends LinearLayout {
+
+        public NagramIntroCell(Context context) {
+            super(context);
+            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER_HORIZONTAL);
+            setPadding(0, AndroidUtilities.dp(24), 0, AndroidUtilities.dp(20));
+
+            ImageView icon = new ImageView(context);
+            icon.setImageResource(R.mipmap.ic_launcher_nagram);
+            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            addView(icon, new LinearLayout.LayoutParams(AndroidUtilities.dp(72), AndroidUtilities.dp(72)));
+
+            TextView subtitle = new TextView(context);
+            subtitle.setText(LocaleController.getString(R.string.NagramIntroSubtitle));
+            subtitle.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, getResourceProvider()));
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            subtitle.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            subtitleParams.topMargin = AndroidUtilities.dp(12);
+            addView(subtitle, subtitleParams);
+        }
+    }
+
     private class ListAdapter extends BaseListAdapter {
 
         public ListAdapter(Context context) {
             super(context);
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == TYPE_NAGRAM_INTRO) {
+                NagramIntroCell introCell = new NagramIntroCell(mContext);
+                introCell.setLayoutParams(new RecyclerView.LayoutParams(
+                        RecyclerView.LayoutParams.MATCH_PARENT,
+                        RecyclerView.LayoutParams.WRAP_CONTENT
+                ));
+                return new RecyclerListView.Holder(introCell);
+            }
+            return super.onCreateViewHolder(parent, viewType);
         }
 
         @Override
@@ -272,7 +325,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == categories2Row || position == about2Row || position == settings2Row) {
+            if (position == introRow) {
+                return TYPE_NAGRAM_INTRO;
+            } else if (position == categories2Row || position == about2Row || position == settings2Row) {
                 return TYPE_SHADOW;
             } else if (position == categoriesRow || position == aboutRow || position == settingsRow) {
                 return TYPE_HEADER;
